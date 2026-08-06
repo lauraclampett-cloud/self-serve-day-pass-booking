@@ -1,0 +1,193 @@
+/* Self-serve day-pass booking template — design tokens & base styles.
+   Minimal on purpose: just enough to make /book and /policy look clean.
+   Swap the variables below for your own brand colors/fonts. */
+
+:root {
+  --cream: #F3F1EC;
+  --paper: #FAF9F6;
+  --ink: #201F1D;
+  --ink-soft: #4A4744;
+  --ink-mute: #7A756E;
+  --rule: #DAD5CC;
+  --accent: #3B6E5E;
+  --accent-deep: #2E5749;
+
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --max-w: 1100px;
+  --gutter: clamp(20px, 4vw, 56px);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--cream);
+  color: var(--ink);
+  line-height: 1.55;
+  font-size: 16px;
+}
+
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+p { margin: 0; }
+
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.08;
+  margin: 0;
+}
+
+.container {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+
+/* ---------- Nav ---------- */
+.nav { border-bottom: 1px solid var(--rule); }
+.nav-inner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 18px var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.brand-text { font-family: var(--font-display); font-size: 19px; }
+.nav-links a { font-size: 14.5px; color: var(--ink-soft); }
+.nav-links a:hover, .nav-links a.active { color: var(--ink); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-primary:hover { background: var(--accent-deep); }
+.btn-ghost { background: transparent; border-color: var(--rule); color: var(--ink); }
+.btn-ghost:hover { background: var(--ink); color: var(--paper); }
+.btn-sm { padding: 9px 16px; font-size: 13px; }
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+/* ---------- Booking page ---------- */
+.book-wrap { padding-top: 64px; padding-bottom: 96px; display: grid; place-items: start center; }
+.book-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 44px clamp(24px, 5vw, 40px);
+}
+.book-title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.05;
+  margin: 14px 0 6px;
+}
+.book-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  margin: 0;
+}
+.book-lede { color: var(--ink-soft); font-size: 17px; margin: 18px 0 30px; max-width: 46ch; }
+.book-form { display: grid; gap: 24px; }
+
+.field { display: grid; gap: 6px; }
+.field label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.field input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 0;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+.field input:focus { outline: none; border-bottom-color: var(--ink); }
+.field-hint { font-size: 13px; color: var(--ink-mute); }
+.field-error { font-size: 13px; color: #B3261E; }
+.field input[aria-invalid="true"] { border-bottom-color: #B3261E; }
+
+.waiver-check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.waiver-check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--ink); flex: 0 0 auto; cursor: pointer; }
+.waiver-check a { color: var(--ink); border-bottom: 1px solid var(--rule); }
+
+.book-pay { width: 100%; justify-content: center; font-size: 16px; padding: 15px 20px; }
+.book-pay:disabled { opacity: 0.4; cursor: not-allowed; }
+.book-fineprint { text-align: center; font-size: 13px; color: var(--ink-mute); margin: 0; }
+.book-error { color: #B3261E; font-size: 14px; margin: 0; }
+
+/* ---------- Policy / terms page ---------- */
+.policy-wrap { padding-top: 56px; padding-bottom: 96px; }
+.policy-doc { max-width: 720px; margin: 0 auto; }
+.policy-doc h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.06;
+  margin: 12px 0 8px;
+}
+.policy-version {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  margin: 0 0 28px;
+}
+.policy-doc h2 { font-family: var(--font-display); font-size: 22px; margin: 36px 0 12px; }
+.policy-doc p { color: var(--ink-soft); font-size: 16.5px; line-height: 1.65; }
+.policy-rules { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 14px; }
+.policy-rules li { display: flex; gap: 14px; color: var(--ink-soft); font-size: 16.5px; line-height: 1.55; }
+.policy-rules b { color: var(--ink); }
+.policy-rules .num { font-family: var(--font-mono); color: var(--ink-mute); flex: 0 0 auto; }
+.policy-note {
+  margin-top: 36px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+.policy-note a { color: var(--ink); border-bottom: 1px solid var(--rule); }

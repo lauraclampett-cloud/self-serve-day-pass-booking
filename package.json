@@ -1,0 +1,15 @@
+{
+  "name": "self-serve-day-pass-booking",
+  "version": "1.0.0",
+  "private": false,
+  "description": "A self-serve day-pass booking template: static booking page + Netlify Functions wiring together Square (payments), Seam (smart-lock access codes), Supabase (data layer), and Resend (email).",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@supabase/supabase-js": "2.110.0",
+    "luxon": "3.7.2",
+    "resend": "6.17.1",
+    "seam": "1.214.0",
+    "square": "44.2.0"
+  }
+}

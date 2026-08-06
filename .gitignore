@@ -1,0 +1,13 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# OS cruft
+.DS_Store
+
+# Local Netlify folder
+.netlify
