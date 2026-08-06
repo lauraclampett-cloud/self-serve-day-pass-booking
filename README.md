@@ -6,33 +6,53 @@ Built and battle-tested against a real production deployment (real payments, a r
 
 ## How it works
 
-```
-Customer fills out /book
-      │
-      ▼
-POST /accept-waiver ──► writes a waiver_acceptances row
-      │
-      ▼
-POST /create-checkout ──► checks capacity, creates a Square payment link
-      │                    tagged with the waiver's id as order.reference_id
-      ▼
-Customer pays on Square's hosted checkout
-      │
-      ▼
-Square sends payment.updated ──► POST /square-webhook
-      │
-      ├─ verifies the webhook signature
-      ├─ dedupes on square_payment_id (Square retries webhooks — this
-      │  stops a retry from creating a second booking/code)
-      ├─ re-checks capacity as a backstop (rare race condition: two
-      │  people paying for the last spot in the same instant)
-      ├─ creates a time-bound access code via Seam (a smart-lock API
-      │  that supports Schlage, Yale, Kwikset, and others)
-      ├─ writes the confirmed booking to Supabase
-      └─ emails the customer their code via Resend
+```mermaid
+flowchart TD
+    A["Lands on yourbusiness.com"] --> B["Goes to /book.html"]
+    B --> C["Enters name + email"]
+    C -.->|"opens in new tab"| T["/policy.html — Terms & Waiver"]
+    C --> D["Checks waiver box (required to enable Pay)"]
+    D --> E["Clicks Pay"]
+
+    E --> F["POST /accept-waiver"]
+    F --> F1[("waiver_acceptances row saved:<br/>name, email, IP, waiver version")]
+
+    F --> G["POST /create-checkout"]
+    G --> G2{"Capacity check:<br/>confirmed passes today &gt;= DAILY_CAPACITY?"}
+    G2 -->|"sold out"| G3["Show 'sold out' error — no charge attempted"]
+    G2 -->|"OK"| H["Square payment link created,<br/>tagged with waiver id as reference_id"]
+
+    H --> I["Customer redirected to Square hosted checkout"]
+    I --> J["Customer pays"]
+    J --> K["Square sends payment.updated webhook"]
+
+    K --> L{"Signature valid?"}
+    L -->|"no"| L1["401 rejected, logged — ignored"]
+    L -->|"yes"| M{"Already processed?<br/>(processed_payments PK)"}
+    M -->|"duplicate delivery"| M1["200 OK, no-op — stops retries from double-booking"]
+    M -->|"new"| N{"Capacity backstop<br/>(race-condition check)"}
+
+    N -->|"sold out after payment"| N1["Booking marked failed<br/>Alert Owner: refund needed"]
+    N -->|"OK"| O{"Create Seam access code"}
+    O -->|"Seam API fails"| O1["Booking marked failed<br/>Alert Owner: create code manually"]
+    O -->|"success"| P{"Save confirmed booking<br/>to Supabase"}
+
+    P -->|"DB write fails"| P1["Alert Owner: code is real,<br/>give it to customer manually"]
+    P -->|"success"| Q{"Email code via Resend"}
+    Q -->|"send fails"| Q1["Alert Owner: booking confirmed,<br/>notify customer manually"]
+    Q -->|"success"| R["Customer receives access code by email"]
+
+    style G3 fill:#fde2e2,color:#111
+    style L1 fill:#fde2e2,color:#111
+    style M1 fill:#fff3cd,color:#111
+    style N1 fill:#fde2e2,color:#111
+    style O1 fill:#fde2e2,color:#111
+    style P1 fill:#fde2e2,color:#111
+    style Q1 fill:#fde2e2,color:#111
+    style R fill:#d9f2e3,color:#111
 ```
 
-If anything fails partway through, the booking gets marked `failed` and an alert email goes to the business owner with enough detail to fix it manually (usually: issue a refund, or hand-deliver a code). Nothing fails silently.
+Pink boxes are failure paths that page the business owner by email with enough detail to fix manually (refund, hand-deliver a code, etc.) — nothing fails silently. The yellow box is the one deliberately *quiet* failure: a duplicate webhook delivery is expected (Square retries), so it just gets ignored rather than alerting anyone.
 
 ## Stack
 
