@@ -18,13 +18,18 @@ flowchart TD
     F --> F1[("waiver_acceptances row saved:<br/>name, email, IP, waiver version")]
 
     F --> G["POST /create-checkout"]
-    G --> G2{"Capacity check:<br/>confirmed passes today &gt;= DAILY_CAPACITY?"}
+    G --> G0{"Blackout window active?<br/>(optional, off by default)"}
+    G0 -->|"yes"| G0a["Show blackout error — no charge attempted"]
+    G0 -->|"no"| G1{"Owner manually paused?<br/>(/pause page)"}
+    G1 -->|"yes"| G1a["Show pause message — no charge attempted"]
+    G1 -->|"no"| G2{"Capacity check:<br/>confirmed passes today &gt;= DAILY_CAPACITY?"}
     G2 -->|"sold out"| G3["Show 'sold out' error — no charge attempted"]
     G2 -->|"OK"| H["Square payment link created,<br/>tagged with waiver id as reference_id"]
 
     H --> I["Customer redirected to Square hosted checkout"]
     I --> J["Customer pays"]
-    J --> K["Square sends payment.updated webhook"]
+    J --> J1["Redirected back to your site:<br/>'payment received, code is on its way'"]
+    J1 --> K["Square sends payment.updated webhook"]
 
     K --> L{"Signature valid?"}
     L -->|"no"| L1["401 rejected, logged — ignored"]
@@ -42,6 +47,8 @@ flowchart TD
     Q -->|"send fails"| Q1["Alert Owner: booking confirmed,<br/>notify customer manually"]
     Q -->|"success"| R["Customer receives access code by email"]
 
+    style G0a fill:#fde2e2,color:#111
+    style G1a fill:#fde2e2,color:#111
     style G3 fill:#fde2e2,color:#111
     style L1 fill:#fde2e2,color:#111
     style M1 fill:#fff3cd,color:#111
@@ -69,6 +76,7 @@ Pink boxes are failure paths that page the business owner by email with enough d
 - **Capacity is checked twice.** Once before payment (`create-checkout`, blocks the customer from paying for a slot that doesn't exist) and once after (`square-webhook`, a backstop for the rare case of two people paying at the same instant). The first check is what actually protects customers from wasting money; the second is a safety net, not the primary mechanism.
 - **Timezone math uses Luxon, not hand-rolled offset arithmetic.** `lib/time.js` computes "the next daily cutoff" correctly across DST transitions. If you ever touch this file, re-verify against a spring-forward and a fall-back date before trusting it — this is exactly the kind of code that looks right until the one week a year it isn't.
 - **The Seam device is pinned by `SEAM_DEVICE_ID`, not searched for.** If your Seam workspace ever has more than one lock, you want an explicit, known device — not "whichever one the API happens to list first."
+- **The blackout/pause/capacity checks in `create-checkout` run cheapest-first.** The blackout window is a pure client-independent time check (no DB call) so it runs before the manual pause and capacity checks, which both hit Supabase. None of the three re-check inside the webhook — once someone's paid, the booking goes through; these only ever block *new* checkout attempts.
 - **RLS is enabled with no policies.** That means the anon/public Supabase key gets zero access to any of these tables; only the secret `service_role` key (used only in Netlify Functions, never shipped to the browser) can touch them. This matters because these tables hold names, emails, IP addresses, and door codes.
 
 ## Setup
@@ -86,13 +94,15 @@ Pink boxes are failure paths that page the business owner by email with enough d
 - **Price**: `PASS_PRICE_CENTS` env var, and the display price in `src/book.jsx` (`PASS_PRICE_LABEL`) — keep both in sync.
 - **Daily capacity**: `DAILY_CAPACITY` env var.
 - **Access window**: `BUSINESS_TIMEZONE` and `BUSINESS_CUTOFF_HOUR` — e.g. defaults give "now until 6am your time, next occurrence."
+- **Overnight (or any recurring) blackout window**: `BOOKING_BLACKOUT_START_HOUR` / `BOOKING_BLACKOUT_END_HOUR` block new bookings during a recurring window — off by default. If you turn it on, also update the matching constants in `src/book.jsx` (the static frontend can't read server env vars).
+- **Manual pause**: `pause.html` is an unlisted, password-protected page (`PAUSE_ADMIN_SECRET`) for pausing new bookings on demand — a quick errand, a vacation, maintenance — with a duration preset or "until I resume it," plus an optional custom message. Independent of the blackout window above.
 - **Terms & Waiver copy**: `src/policy.jsx` is a structural starting point (self-service access, assumption of risk, release of liability, etc.), not finished legal text — see the warning at the top of that file.
 
 ## What's deliberately not included
 
 This is the reusable core, not a full product. Left out on purpose:
 
-- No membership/recurring billing, no admin dashboard, no desk selection, no waitlist — all straightforward to add on top of this, not included here to keep the template focused.
+- No membership/recurring billing, no desk selection, no waitlist — all straightforward to add on top of this, not included here to keep the template focused. The one bit of "admin" here is the single-toggle `pause.html` page (see above) — not a full dashboard.
 - The confirmation email is minimal (code + expiry time). Add wifi details, house rules, parking info, an emergency contact, etc. in `square-webhook.js` if you want a fuller email.
 - No SMS. Failure alerts and confirmation emails both go through Resend. Swap in Twilio (or similar) in `lib/alert-owner.js` if you'd rather be texted.
 

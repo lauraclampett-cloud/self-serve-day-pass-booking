@@ -118,6 +118,15 @@ h1, h2 {
 }
 .book-lede { color: var(--ink-soft); font-size: 17px; margin: 18px 0 30px; max-width: 46ch; }
 .book-form { display: grid; gap: 24px; }
+.book-blackout-notice,
+.book-confirmation {
+  padding: 20px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.book-blackout-notice p,
+.book-confirmation p { font-size: 16px; color: var(--ink-soft); margin: 0; }
 
 .field { display: grid; gap: 6px; }
 .field label {
@@ -127,7 +136,7 @@ h1, h2 {
   text-transform: uppercase;
   color: var(--ink-mute);
 }
-.field input {
+.field input, .field select, .field textarea {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--rule);
@@ -136,7 +145,8 @@ h1, h2 {
   font-size: 16px;
   color: var(--ink);
 }
-.field input:focus { outline: none; border-bottom-color: var(--ink); }
+.field textarea { min-height: 80px; resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-bottom-color: var(--ink); }
 .field-hint { font-size: 13px; color: var(--ink-mute); }
 .field-error { font-size: 13px; color: #B3261E; }
 .field input[aria-invalid="true"] { border-bottom-color: #B3261E; }
@@ -157,6 +167,17 @@ h1, h2 {
 .book-pay:disabled { opacity: 0.4; cursor: not-allowed; }
 .book-fineprint { text-align: center; font-size: 13px; color: var(--ink-mute); margin: 0; }
 .book-error { color: #B3261E; font-size: 14px; margin: 0; }
+
+/* ---------- Owner-only booking pause page (/pause.html) ---------- */
+.pause-status-banner {
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  margin: 18px 0 26px;
+}
+.pause-status-banner p { margin: 0; font-size: 15px; color: var(--ink-soft); }
+.pause-resume-btn { width: 100%; justify-content: center; margin-top: 14px; }
 
 /* ---------- Policy / terms page ---------- */
 .policy-wrap { padding-top: 56px; padding-bottom: 96px; }

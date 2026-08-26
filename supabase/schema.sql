@@ -54,6 +54,26 @@ create table if not exists public.processed_payments (
 );
 
 -- =========================================================================
+-- 4. booking_pause
+--    Single-row switch (id is always 1) letting the owner manually block new
+--    bookings on demand — stepping away for a bit, a vacation, maintenance,
+--    whatever — on top of the optional scheduled blackout window.
+--    paused_until is optional; when null the pause holds until manually
+--    resumed via the /pause page.
+-- =========================================================================
+create table if not exists public.booking_pause (
+  id            int primary key default 1 check (id = 1),
+  paused        boolean not null default false,
+  paused_until  timestamptz,
+  message       text,
+  updated_at    timestamptz not null default now()
+);
+
+insert into public.booking_pause (id, paused)
+values (1, false)
+on conflict (id) do nothing;
+
+-- =========================================================================
 -- Row Level Security
 -- IMPORTANT: tables created via raw SQL do NOT get RLS enabled automatically
 -- (only the Table Editor GUI does that). Without RLS, these tables are
@@ -68,6 +88,7 @@ create table if not exists public.processed_payments (
 alter table public.waiver_acceptances enable row level security;
 alter table public.bookings           enable row level security;
 alter table public.processed_payments enable row level security;
+alter table public.booking_pause      enable row level security;
 
 -- =========================================================================
 -- Grants
@@ -80,3 +101,4 @@ alter table public.processed_payments enable row level security;
 grant all privileges on public.waiver_acceptances to service_role;
 grant all privileges on public.bookings           to service_role;
 grant all privileges on public.processed_payments to service_role;
+grant all privileges on public.booking_pause      to service_role;
